@@ -14,8 +14,8 @@ TeamComms authentication, proxying and deployment: `docs/teamcomms.md`.
 
 - **Web pages**: most (hub, PanDA, PCS, Alarms, System) are full rendered HTML proxied from
   swf-monitor via monitor_client.proxy(), with swf-monitor URLs rewritten to
-  local /prod/ paths. The MCP setup page, the tokens page, and the auth
-  pages render locally with swf-remote's own base.html. Old local alarm code remains for
+  local /prod/ paths. The MCP setup page, the tokens page, the name page and
+  the auth pages render locally with swf-remote's own base.html. Old local alarm code remains for
   rollback/reference, but live /prod/alarms/ proxies to swf-monitor.
 - **MCP relay**: /prod/mcp/ forwards swf-monitor's MCP endpoint through the
   tunnel as the signed-in user; headless clients use per-user tokens

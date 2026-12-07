@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Your name — ePIC Production Monitor{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 480px;">
+    <h2 class="mb-3">Your name</h2>
+    {% if required %}
+    <p>Your account <strong>{{ user.username }}</strong> has no name on record. Enter it to continue.
+       Approvals and other actions you take here are recorded under it.</p>
+    {% else %}
+    <p>The name on your account <strong>{{ user.username }}</strong>. Approvals and other actions
+       you take here are recorded under it.</p>
+    {% endif %}
+
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% if saved %}<div class="alert alert-success" role="alert">Saved.</div>{% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="mb-3">
+            <label for="id_first_name" class="form-label">First name</label>
+            <input type="text" name="first_name" id="id_first_name" class="form-control"
+                   value="{{ first_name }}" maxlength="150" autocomplete="given-name" autofocus required>
+        </div>
+        <div class="mb-3">
+            <label for="id_last_name" class="form-label">Last name</label>
+            <input type="text" name="last_name" id="id_last_name" class="form-control"
+                   value="{{ last_name }}" maxlength="150" autocomplete="family-name" required>
+        </div>
+        <button type="submit" class="btn btn-primary">{% if required %}Continue{% else %}Save{% endif %}</button>
+    </form>
+</div>
+{% endblock %}

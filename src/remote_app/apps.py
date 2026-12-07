@@ -10,3 +10,5 @@ class RemoteAppConfig(AppConfig):
         from . import signals  # noqa: F401
         # Register the sign-in hook that rewrites organization membership.
         from . import authority  # noqa: F401
+        # Register the sign-in hook that keeps the account's name.
+        from . import names  # noqa: F401

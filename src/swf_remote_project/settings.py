@@ -54,6 +54,9 @@ MIDDLEWARE = [
     # After AuthenticationMiddleware and allauth, so request.user is populated
     # and the auth flows themselves are reachable.
     'swf_remote_project.login_wall.LoginWallMiddleware',
+    # After the login wall: a signed-in browser session whose account has no
+    # name is held at the name page (swf_remote_project/name_wall.py).
+    'swf_remote_project.name_wall.NameWallMiddleware',
 ]
 
 ROOT_URLCONF = 'swf_remote_project.urls'

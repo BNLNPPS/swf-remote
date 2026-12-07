@@ -591,3 +591,36 @@ def account_tokens(request):
         'token_error': token_error,
         'mcp_url': request.build_absolute_uri(reverse('monitor_app:mcp')),
     })
+
+
+@login_required
+def account_name(request):
+    """The name on the account: asked for by the name wall when there is none
+    (swf_remote_project/name_wall.py), and correctable here at any time."""
+    from django.urls import reverse
+    from django.utils.http import url_has_allowed_host_and_scheme
+    from . import names
+    user = request.user
+    next_url = request.POST.get('next') or request.GET.get('next') or ''
+    if not url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = ''
+    required = not names.registered(user)
+    first, last, error, saved = user.first_name, user.last_name, '', False
+    if request.method == 'POST':
+        first = names.clean(request.POST.get('first_name'))
+        last = names.clean(request.POST.get('last_name'))
+        error = names.fault(first, last)
+        if not error:
+            names.enter(user, first, last, 'the name page')
+            if required or next_url:
+                return redirect(next_url or reverse('monitor_app:home'))
+            saved = True
+    elif required:
+        # A start for the form: whatever part of a name GitHub does hold.
+        github_first, github_last = names.github_name(user)
+        first, last = first or github_first, last or github_last
+    return render(request, 'monitor_app/account_name.html', {
+        'first_name': first, 'last_name': last, 'error': error, 'saved': saved,
+        'required': required, 'next': next_url,
+    })

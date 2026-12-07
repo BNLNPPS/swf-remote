@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.urls import path, re_path
-from . import views, teamcomms
+from . import names, views, teamcomms
 
 app_name = 'monitor_app'
 
@@ -10,6 +10,8 @@ urlpatterns = [
     path('testbed/', views.testbed_home, name='testbed_home'),
     path('account/', views.account, name='account'),
     path('account/tokens/', views.account_tokens, name='account_tokens'),
+    # The person's name: asked for by the name wall, and correctable here.
+    path(names.PAGE, views.account_name, name='account_name'),
     path('about/', views.about, name='about'),
 
     # MCP relay to swf-monitor's MCP endpoint: POST JSON-RPC as the signed-in

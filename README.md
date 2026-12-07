@@ -58,6 +58,7 @@ Browser → epic-devcloud.org (Django/Apache)
 | `/help/whats-new/` | What's new — SWF developments, with votes and comments |
 | `/mcp/` | Token-secured MCP relay: every monitor tool except `ai_decide_proposal` and `epic_register_ai_assessment`; state-changing tools retain upstream authority checks. GET serves the setup page |
 | `/account/tokens/` | Create and revoke API tokens |
+| `/account/name/` | The name on the account: asked for at sign-in when the account has none, and correctable here |
 
 ## Setup
 
@@ -125,7 +126,9 @@ snapshot at `/prod/panda/comp/snapshot.json`. The snapshot permits browser
 reads from `https://etaverse.com` through its upstream CORS header.
 An account is established either by a local username and password or
 by signing in with GitHub, which creates it on first use. Signing in is all
-that reading requires. Acting on the production system requires authority,
+that reading requires, with one condition: the account carries the person's
+name, taken from the GitHub profile or asked for once before any page is
+served. Acting on the production system requires authority,
 held as two attributes on the account in swf-monitor and enforced there:
 observed `eic` organization membership, and granted `rights`. A command-line client authenticates with a
 per-user token created on `/prod/account/tokens/` and sent as
@@ -139,7 +142,7 @@ Most pages — the hub, all PanDA views, Alarms, and all PCS views — are serve
 full rendered HTML proxied from swf-monitor (`remote_app/views.py`), so
 they carry swf-monitor's own templates, nav, and styling. swf-remote
 renders a smaller set itself using its own `base.html`: the MCP setup page,
-the tokens page, and the login / password-change pages. Their nav is
+the tokens page, the name page, and the login / password-change pages. Their nav is
 swf-monitor's own, taken from the production hub through the tunnel
 (`monitor_client.nav_html`), rewritten to local paths with local auth
 controls like every proxied page, and cached for a minute; the last fetched

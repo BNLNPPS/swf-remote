@@ -74,6 +74,38 @@ follows `SOCIALACCOUNT_EMAIL_REQUIRED`, and while off the provider's
 `/user/emails` call is skipped, so no address arrives marked verified and no
 account can be matched.
 
+### Names
+
+An account carries the person's name, a first and a last name, because
+swf-monitor records an approval with the name of the person who gave it. No
+signed-in browser session reaches a page on an account without one.
+
+The name comes from the GitHub profile where the profile gives both parts: at
+account creation, and at every sign-in while the account has none, so a name
+added to a profile later is taken at the next sign-in. A profile with no name,
+or with a single word, gives none. A local account takes its name from
+swf-monitor when the account sync creates it. Otherwise the person enters it:
+`swf_remote_project/name_wall.py` sends every page request of a session whose
+account has no name to the name page, `/prod/account/name/`, which returns the
+person to where they were going. A name the person entered is never replaced
+from GitHub, and the same page corrects it at any time.
+
+The name wall is middleware placed after the login wall, for the reason the
+login wall is one. It leaves open sign-in and sign-out under `/accounts/`,
+static assets and the name page. A request authenticated by a per-user token
+passes, since a headless client cannot fill in a form; the account is named in
+a browser. A request that is not a page navigation (a script's fetch from a
+page already open, an event stream) receives a 403 carrying the name page's
+address in place of a redirect.
+
+swf-remote holds the name on its own user record and posts it to swf-monitor
+at `/api/user-name/` under the `swf-remote-authority` service identity
+(`remote_app/names.py`): when a name is entered or taken from GitHub, and at
+every sign-in. A post that fails is logged and does not hold the person up;
+the next sign-in posts it again. `manage.py sync_names --apply` takes every
+available GitHub name and posts every account's name at once, and lists the
+accounts still without one; without `--apply` it reports only.
+
 ### Tokens for headless clients
 
 A command-line client such as Claude Code cannot complete a browser sign-in.
@@ -249,6 +281,9 @@ automatically; `manage.py clearsessions` removes them.
   per-view decorator would leave each of them unprotected.
 - Authenticates Django users, by local credential or GitHub sign-in, and
   forwards only locally established user identity to swf-monitor.
+- Requires a name of every signed-in browser session, in
+  `swf_remote_project/name_wall.py`, and posts each account's name to
+  swf-monitor (`remote_app/names.py`).
 - Authenticates headless clients by per-user token
   (`remote_app/token_auth.py`), resolving the token to the same user
   identity before the wall runs.
