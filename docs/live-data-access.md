@@ -165,14 +165,19 @@ This includes testbed inspection and control, PCS intake and lifecycle
 changes, PanDA crash findings and reproduction, storage, monitoring and
 history. MCP access follows the browser UI's identity and authority model:
 every state-changing tool is gated upstream in swf-monitor by
-`@requires_authority` and its `AUTHORITY_GUARDED_TOOLS` registry (17 tools,
-including the two internal tools). The relay forwards the authenticated
+`@requires_authority` and its `AUTHORITY_GUARDED_TOOLS` registry, which
+includes the two internal tools. The relay forwards the authenticated
 caller's identity; reaching a tool does not grant authority to act.
 
-`remote_app/mcp_policy.py` keeps the explicit external set. A `tools/list`
-result is filtered to it, and a `tools/call` for any other name receives a
-JSON-RPC error before crossing the tunnel. Add each new monitor tool to
-this set in the same work unless Torre rules it internal.
+The relay holds no list of the tools it serves. A tool added to the monitor,
+or changed there, is served on the external face from the moment the monitor
+registers it, so the tool workflow in swf-monitor needs no step on this host
+and the two faces cannot fall out of step. `remote_app/mcp_policy.py` names
+only the tools ruled internal (`INTERNAL_TOOLS`): a `tools/list` result has
+them removed, and a `tools/call` for one receives a JSON-RPC error before
+crossing the tunnel. A tool that is to stay internal is named there in the
+same work that adds it. A client reads the tool list when its session starts,
+so a running session sees a new tool after a restart.
 
 `ai_propose_ping` creates a proposal that becomes a ping only when a person
 approves it on the alarm dashboard; the decision tool remains internal.
