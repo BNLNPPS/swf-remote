@@ -23,11 +23,14 @@ answer an anonymous visitor without touching the tunnel to BNL.
   .gh:hover { background: #32383f; }
   .alt { margin-top: 1.25rem; font-size: .95rem; color: #adb5bd; }
   .alt a { color: #7cb7ff; }
+  .signup { font-size: 1.05rem; margin: 0 0 1rem; color: #e9ecef; }
+  .signup a { color: #7cb7ff; font-weight: 600; }
 </style>
 </head>
 <body>
   <div class="card">
     <h1>ePIC Production Monitor</h1>
+    <div class="signup">New here? <a href="{% url 'monitor_app:static_proxy' path='guides/signing-in-to-epic-devcloud.pdf' %}" target="_blank" rel="noopener">How to sign up</a> (slides, PDF).</div>
     <p>PanDA production and physics configuration monitoring for the ePIC
        experiment. Sign in to view it.</p>
     <form method="post" action="{% url 'github_login' %}">
