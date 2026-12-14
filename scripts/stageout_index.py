@@ -52,8 +52,11 @@ REGION = os.environ.get("AWS_DEFAULT_REGION", "us-east-1")
 # posts in a loop inside one job is the unbounded risk the design names;
 # the fleet itself is finite.
 RATE_CEILING_PER_HOUR = int(os.environ.get("STAGEOUT_RATE_CEILING", "20000"))
-# A job writing more than this many objects is looping, whatever the fleet
-# total says.
+# A reporter writing more than this many objects in a day is looping, whatever
+# the fleet total says. A reporter is a job, or an Event Service unit, which
+# reports as a job does under reports/<job>/<unit>/ (swf-epicprod
+# docs/JOB_REPORTING.md § Event Service units): a job's units are counted
+# apart, so a healthy Event Service job of many units is not a loop.
 PER_JOB_CEILING = int(os.environ.get("STAGEOUT_PER_JOB_CEILING", "50"))
 
 # The nightly guard's ceilings. Expected production is of the order of
@@ -605,9 +608,12 @@ def summary(conn):
     status_day = status_since(conn, now, 24)[0]
     hour += status_hour
     day += status_day
+    # the reporter is the key up to its last '/': reports/<job>/ or reports/<job>/<unit>/
     busiest = conn.execute(
-        "SELECT subject, COUNT(*) c FROM objects WHERE seen_at > ? "
-        "GROUP BY subject ORDER BY c DESC LIMIT 1", (now - 86400,)).fetchone()
+        "SELECT rtrim(key, replace(key, '/', '')) AS reporter, COUNT(*) c FROM objects "
+        "WHERE seen_at > ? AND subject IS NOT NULL GROUP BY reporter ORDER BY c DESC LIMIT 1",
+        (now - 86400,)).fetchone()
+    busiest_subject = subject_of(busiest[0]) if busiest else None
     last_reconcile = get_state(conn, "last_reconcile", {})
     last_pass, stalled = sweep_state(conn, now)
     verdict, detail = "ok", ""
@@ -618,8 +624,8 @@ def summary(conn):
         detail = f"{hour} objects in the last hour, ceiling {RATE_CEILING_PER_HOUR}"
     elif busiest and busiest[1] > PER_JOB_CEILING:
         verdict = "warning"
-        detail = (f"subject {busiest[0]} wrote {busiest[1]} objects today, "
-                  f"per-job ceiling {PER_JOB_CEILING}")
+        detail = (f"reporter {busiest[0]} wrote {busiest[1]} objects today, "
+                  f"per-job ceiling {PER_JOB_CEILING} (a job or an Event Service unit)")
     elif last_reconcile.get("unheard"):
         verdict = "warning"
         detail = (f"{last_reconcile['unheard']} objects in the bucket that no "
@@ -633,7 +639,8 @@ def summary(conn):
             "status_last_hour": status_hour, "status_last_day": status_day,
             "guard": last_guard,
             "last_sweep_pass": last_pass,
-            "busiest_subject": busiest[0] if busiest else None,
+            "busiest_subject": busiest_subject,
+            "busiest_reporter": busiest[0] if busiest else None,
             "busiest_count": busiest[1] if busiest else 0,
             "rate_ceiling": RATE_CEILING_PER_HOUR,
             "last_drain": get_state(conn, "last_drain", {}),
