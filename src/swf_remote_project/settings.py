@@ -118,8 +118,9 @@ CSRF_COOKIE_NAME = f'csrftoken_{INSTANCE}'
 SESSION_COOKIE_NAME = f'sessionid_{INSTANCE}'
 SOURCE_COOKIE_NAME = f'swf_source_{INSTANCE}'
 
-# Shown on every HTML page of an instance that sets it, with the deployed
-# revision, which deploy/deploy-dev.sh records in the release (branding.py).
+# An instance that sets a label marks its page titles [DEV]. The deployed
+# revision, which deploy/deploy-dev.sh records in the release, is named in a
+# header on every response (branding.py).
 INSTANCE_LABEL = config('SWF_REMOTE_INSTANCE_LABEL', default='')
 try:
     REVISION = (BASE_DIR.parent / 'REVISION').read_text().strip()

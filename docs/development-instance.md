@@ -17,9 +17,9 @@ same users, database and access rules. It implements the devcloud side of
 
 Data written through the development instance is production data.
 
-Every development page has "[DEV]" in its title and a label in the lower left
-corner with the swf-remote revision. Every response names the full
-revision in `X-SWF-Remote-Revision`.
+Every development page has "[DEV]" in its title, and the monitor's navigation
+bar shows DEV. Every response names the swf-remote revision in
+`X-SWF-Remote-Revision`.
 
 ## Deploying
 
