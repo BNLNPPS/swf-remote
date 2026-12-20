@@ -17,8 +17,8 @@ same users, database and access rules. It implements the devcloud side of
 
 Data written through the development instance is production data.
 
-Every development page has "Development" in its title and a label in the lower
-left corner with the swf-remote revision. Every response names the full
+Every development page has "[DEV]" in its title and a label in the lower left
+corner with the swf-remote revision. Every response names the full
 revision in `X-SWF-Remote-Revision`.
 
 ## Deploying
@@ -85,7 +85,7 @@ new PostgreSQL cluster requires this role to exist.
 3. `deploy/dev-route.caddy` is the public route. It goes in the
    `epic-devcloud.org` site of the managed Caddyfile (tjrepo
    `ops/ec2dev/caddy/Caddyfile`), ahead of the existing `reverse_proxy`, and is
-   applied with `ops/ec2dev/bin/apply-ingress-config.sh`. That reloads Caddy
-   alone; Apache is not involved.
+   installed with a reload of Caddy alone, by the steps in
+   `ops/ec2dev/caddy/README.md`. Apache is not involved.
 
 Requests that arrive while the service restarts wait for it, up to 15 seconds.

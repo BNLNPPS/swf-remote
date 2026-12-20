@@ -10,7 +10,8 @@ FAVICON_LINKS = (
     b'<link rel="alternate icon" href="/favicon.ico?v=epic-red-e-1">\n'
 )
 HEAD_END = re.compile(rb'</head\s*>', re.IGNORECASE)
-TITLE = re.compile(rb'<title>', re.IGNORECASE)
+# A title the monitor has not marked itself.
+TITLE = re.compile(rb'<title>(?!\s*\[DEV\])', re.IGNORECASE)
 BODY = re.compile(rb'<body\b[^>]*>', re.IGNORECASE)
 
 
@@ -30,15 +31,15 @@ def _marker():
 class DevcloudBrandingMiddleware:
     """Give locally rendered and tunnel-proxied pages the same favicon.
 
-    An instance with a label (settings.INSTANCE_LABEL) also carries it in every
-    page's title and in a corner of the page. A release that records its
+    An instance with a label (settings.INSTANCE_LABEL) also marks every page's
+    title [DEV], as its monitor does, and shows the label in a corner. A release that records its
     revision names it in a header on every response.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
         self.marker = _marker()
-        self.title = f'<title>{escape(settings.INSTANCE_LABEL)} · '.encode()
+        self.title = b'<title>[DEV] '
 
     def __call__(self, request):
         response = self.get_response(request)
