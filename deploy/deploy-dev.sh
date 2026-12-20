@@ -34,7 +34,7 @@ start() {
   return 1
 }
 
-record() { echo "$(date '+%F %T %Z') $*" >> "$TARGET/deployments.log"; }
+record() { echo "$(TZ=America/New_York date '+%F %T %Z') $*" >> "$TARGET/deployments.log"; }
 
 [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = rollback ]; } || refuse "the only argument is 'rollback'"
 [ "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)" = "$CHECKOUT" ] || refuse "run from $CHECKOUT"
@@ -76,7 +76,7 @@ else
   "$TARGET/.venv/bin/python" -m pip install -q --disable-pip-version-check -r "$release/requirements/service.txt"
   "$TARGET/.venv/bin/python" -m compileall -q "$release/src"
   # The database is shared with production: a schema change is applied deliberately, never by this script.
-  "$TARGET/.venv/bin/python" "$release/src/manage.py" migrate --check > /dev/null \
+  sudo -u www-data "$TARGET/.venv/bin/python" "$release/src/manage.py" migrate --check > /dev/null \
     || refuse "revision ${revision:0:7} has a migration the shared database does not"
 fi
 

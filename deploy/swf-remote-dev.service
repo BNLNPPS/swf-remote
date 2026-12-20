@@ -11,7 +11,7 @@ WorkingDirectory=/var/www/swf-remote-dev/current/src
 # Every open stream holds a thread. Caddy keeps idle connections for 2 minutes, so gunicorn keeps them longer.
 ExecStart=/var/www/swf-remote-dev/.venv/bin/gunicorn swf_remote_project.wsgi_subpath:application \
     --bind 127.0.0.1:8006 --worker-class gthread --workers 2 --threads 30 \
-    --keep-alive 130 --graceful-timeout 3 --access-logfile -
+    --keep-alive 130 --graceful-timeout 3 --no-control-socket --access-logfile -
 Restart=on-failure
 RestartSec=2
 KillMode=mixed
