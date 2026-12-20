@@ -29,7 +29,11 @@ from .models import ApiToken, TeamCommsAuthReference
 from .token_auth import TOKEN_PREFIX, _hash
 
 logger = logging.getLogger(__name__)
-PUBLIC_PREFIX = '/prod/teamcomms'
+PUBLIC_PREFIX = (settings.FORCE_SCRIPT_NAME or '') + '/teamcomms'
+UPSTREAM_PREFIX = settings.SWF_MONITOR_ROOT + '/teamcomms'
+# First path segments answered as data. Any other path is a page, and a
+# signed-out browser opening one is sent to sign in.
+DATA_PATHS = {'api', 'assets', 'mcp', 'health', 'browser-csrf'}
 REFERENCE_SECONDS = 60
 BODY_LIMIT = 65536
 TIMEOUT = httpx.Timeout(connect=10, read=35, write=10, pool=10)
@@ -143,9 +147,8 @@ def _response_headers(upstream, response):
     response['Cache-Control'] = 'no-store'
     if 'location' in upstream.headers:
         target = urlsplit(upstream.headers['location'])
-        prefix = '/swf-monitor/teamcomms'
-        if target.path.startswith(prefix + '/') or target.path == prefix:
-            response['Location'] = PUBLIC_PREFIX + target.path[len(prefix):]
+        if target.path.startswith(UPSTREAM_PREFIX + '/') or target.path == UPSTREAM_PREFIX:
+            response['Location'] = PUBLIC_PREFIX + target.path[len(UPSTREAM_PREFIX):]
             if target.query:
                 response['Location'] += '?' + target.query
         elif target.path.startswith(PUBLIC_PREFIX + '/') or target.path == PUBLIC_PREFIX:
@@ -177,8 +180,7 @@ def proxy(request, subpath=''):
             if (rejection.status_code == 401 and request.method == 'GET'
                     and not request.META.get('HTTP_AUTHORIZATION')
                     and 'text/html' in request.headers.get('Accept', '')
-                    and (subpath in {'', 'entries', 'sessions', 'dialog'}
-                         or subpath.startswith('entries/'))):
+                    and subpath.split('/', 1)[0] not in DATA_PATHS):
                 return redirect_to_login(request.get_full_path())
             return rejection
         if int(request.META.get('CONTENT_LENGTH') or 0) > BODY_LIMIT:

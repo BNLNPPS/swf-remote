@@ -60,6 +60,13 @@ class LoginWallMiddleware:
         self.get_response = get_response
 
     def is_open(self, path):
+        if settings.SIGN_IN_MOUNT:
+            # Signed in elsewhere: a first visit to the front page must reach
+            # the hand-over too, so there is no landing page to leave open.
+            if path == settings.LOGIN_URL:
+                return True
+            if path in ('/', '/prod/'):
+                return False
         return path in self.OPEN_EXACT or path.startswith(self.OPEN_PREFIXES)
 
     def __call__(self, request):

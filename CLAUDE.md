@@ -10,6 +10,11 @@ and adds devcloud sign-in, per-user tokens and TeamComms.
 
 TeamComms authentication, proxying and deployment: `docs/teamcomms.md`.
 
+Production deploys only from `/home/admin/github/swf-remote` on `main`. The
+development instance (`/dev/`) deploys only from
+`/home/admin/github/worktrees/swf-remote-dev` on `dev`, with its own script:
+`docs/development-instance.md`.
+
 ## Architecture
 
 - **Web pages**: most (hub, PanDA, PCS, Alarms, System) are full rendered HTML proxied from

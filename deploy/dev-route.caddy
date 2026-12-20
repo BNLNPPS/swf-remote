@@ -1,0 +1,8 @@
+	# Development instance of swf-remote, its own service (swf-remote-dev). /prod/dev-login/ is its sign-in page: it is
+	# under /prod to receive the production session cookie. Requests wait up to 15 s while the service restarts.
+	@swf-remote-dev path /dev /dev/* /prod/dev-login/
+	reverse_proxy @swf-remote-dev 127.0.0.1:8006 {
+		import keep-streams
+		lb_try_duration 15s
+	}
+

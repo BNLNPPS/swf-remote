@@ -99,7 +99,7 @@ def crawler_denial(request):
 NAV_AUTH_RE = re.compile(rb'<div class="nav-auth">.*?</div>', re.DOTALL)
 ABSOLUTE_URL_RE = re.compile(rb'https?://[^\s"\'<>]+')
 
-UPSTREAM_ROOT = b'/swf-monitor/'
+UPSTREAM_ROOT = settings.SWF_MONITOR_ROOT.encode() + b'/'
 PRESERVED_UPSTREAM_ROOT = b'/\x00SWF_MONITOR_ROOT\x00/'
 
 PROXIED_REDIRECT_ROOTS = (
@@ -112,13 +112,14 @@ def _local_redirect_location(location):
     parsed = urlsplit(location or '')
     if parsed.scheme or parsed.netloc:
         return ''
-    upstream_prefix = '/swf-monitor'
+    upstream_prefix = settings.SWF_MONITOR_ROOT
     if not parsed.path.startswith(upstream_prefix + '/'):
         return ''
     proxied_path = parsed.path[len(upstream_prefix):]
     if proxied_path.startswith('/prod/'):
-        # The upstream production namespace is the devcloud mount root:
-        # /swf-monitor/prod/X -> /prod/X, not /prod/prod/X.
+        # The upstream production namespace is the local mount root:
+        # /swf-monitor/prod/X -> /prod/X, not /prod/prod/X, and
+        # /swf-monitor-dev/prod/X -> /dev/X.
         proxied_path = proxied_path[len('/prod'):]
     elif not proxied_path.startswith(PROXIED_REDIRECT_ROOTS):
         return ''
@@ -133,6 +134,9 @@ def _local_redirect_location(location):
 def _rewrite_upstream_paths(body):
     """Map relative swf-monitor paths onto the local devcloud mount.
 
+    The upstream root is the path of the configured monitor URL, so each
+    instance rewrites the links of its own monitor alone.
+
     Absolute URLs are references to their named host and must remain intact;
     in particular, a GitHub repository named ``swf-monitor`` is not an
     upstream application path. The upstream ``prod/`` namespace is already
@@ -146,7 +150,7 @@ def _rewrite_upstream_paths(body):
             UPSTREAM_ROOT, PRESERVED_UPSTREAM_ROOT)
 
     body = ABSOLUTE_URL_RE.sub(preserve_absolute, body)
-    body = body.replace(b'/swf-monitor/prod/', local_root)
+    body = body.replace(UPSTREAM_ROOT + b'prod/', local_root)
     body = body.replace(UPSTREAM_ROOT, local_root)
     # Django's JS-string escaping renders the hyphen as the unicode
     # escape sequence u002D inside <script> contexts (e.g. the schema

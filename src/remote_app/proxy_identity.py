@@ -8,7 +8,7 @@ from django.conf import settings
 from django.core import signing
 
 
-SOURCE_COOKIE_NAME = 'swf_source_prod'
+SOURCE_COOKIE_NAME = settings.SOURCE_COOKIE_NAME
 SOURCE_COOKIE_SALT = 'swf-remote-source-v1'
 SOURCE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
 SOURCE_ID_RE = re.compile(r'^[0-9a-f]{32}$')
