@@ -40,7 +40,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE $DB_OWNER IN SCHEMA public GRANT SELECT, INSER
 ALTER DEFAULT PRIVILEGES FOR ROLE $DB_OWNER IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO $DB_ROLE;
 SQL
   # Production's settings, with the ones that make this the development instance replaced.
-  (umask 027; DB_ROLE=$DB_ROLE DB_PASSWORD=$password /usr/bin/python3 - "$PRODUCTION/src/.env" > "$TARGET/.env.new" <<'PY'
+  (umask 027; NEW_USER=$DB_ROLE NEW_PASSWORD=$password /usr/bin/python3 - "$PRODUCTION/src/.env" > "$TARGET/.env.new" <<'PY'
 import os, sys
 changed = {
     'SWF_REMOTE_FORCE_SCRIPT_NAME': '/dev',
@@ -48,8 +48,8 @@ changed = {
     'SWF_REMOTE_MONITOR_URL': 'https://localhost:18443/swf-monitor-dev',
     'SWF_REMOTE_SIGN_IN_MOUNT': '/prod',
     'SWF_REMOTE_INSTANCE_LABEL': 'Development',
-    'SWF_REMOTE_DB_USER': os.environ['DB_ROLE'],
-    'SWF_REMOTE_DB_PASSWORD': os.environ['DB_PASSWORD'],
+    'SWF_REMOTE_DB_USER': os.environ['NEW_USER'],
+    'SWF_REMOTE_DB_PASSWORD': os.environ['NEW_PASSWORD'],
 }
 for line in open(sys.argv[1]):
     if line.split('=', 1)[0].strip() not in changed:
