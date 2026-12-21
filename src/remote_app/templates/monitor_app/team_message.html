@@ -105,7 +105,8 @@ async function review() {
       return li;
     }));
     const count = selected.filter(row => !row.online).length;
-    let note = count ? count + ' offline sessions will receive mail in their inboxes. ' : '';
+    if (all && count) $('summary').textContent += ' (' + (selected.length-count) + ' online, ' + count + ' offline)';
+    let note = count ? 'Offline sessions will find this message in their inboxes when they reconnect. ' : '';
     if (selected.length > 100) note += 'TeamComms will send ' + Math.ceil(selected.length/100) + ' batches of up to 100. ';
     notice(selected.length ? note + 'Your draft stays in Scroll.' : 'No eligible sessions. Your draft stays in Scroll.');
     send.disabled = !selected.length;
@@ -131,7 +132,7 @@ async function review() {
       notice('Could not load recipients. ' + e.message, true);
     } finally { offline.disabled = false; }
   }
-  offline.checked = false;
+  offline.checked = all;
   $('include-history').hidden = !all;
   offline.onchange = load;
   await load();
