@@ -22,7 +22,10 @@ from django.core.exceptions import RequestDataTooBig
 from django.db import connection
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.middleware.csrf import CsrfViewMiddleware, get_token
+from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 from django.views.decorators.csrf import csrf_exempt
 
 from .models import ApiToken, TeamCommsAuthReference
@@ -153,6 +156,23 @@ def _response_headers(upstream, response):
                 response['Location'] += '?' + target.query
         elif target.path.startswith(PUBLIC_PREFIX + '/') or target.path == PUBLIC_PREFIX:
             response['Location'] = target.path + ('?' + target.query if target.query else '')
+    return response
+
+
+@never_cache
+@require_GET
+def compose(request):
+    """Review a browser-only draft. Identity, directory and sends use the existing relay."""
+    nonce = secrets.token_urlsafe(24)
+    response = render(request, 'monitor_app/team_message.html', {
+        'nonce': nonce, 'prefix': PUBLIC_PREFIX,
+        'signed_in': request.user.is_authenticated and request.user.is_active,
+        'login_url': redirect_to_login(request.path).url,
+    })
+    response['Referrer-Policy'] = 'no-referrer'
+    response['Content-Security-Policy'] = (
+        f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; "
+        "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
     return response
 
 
