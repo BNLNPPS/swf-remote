@@ -527,7 +527,10 @@ def mcp_proxy(request, subpath=''):
     """Relay the swf-monitor MCP endpoint (docs/live-data-access.md, Tokens).
 
     GET serves the self-contained setup page, locally and to anyone, as
-    markdown, or as HTML inside the site nav when the client accepts it.
+    markdown, or as HTML inside the site nav when the client accepts it. A
+    GET that accepts text/event-stream is an MCP client asking for a server
+    stream; the relay has none and answers 405, on which the client stops
+    asking.
     POST is the transport and accepts only an swf-remote token, which
     TokenAuthMiddleware turns into request.user; a browser session is not
     accepted, so this csrf-exempt POST has no cookie-borne caller. The path
@@ -535,6 +538,8 @@ def mcp_proxy(request, subpath=''):
     than a login redirect. Calls without a token stop here and never reach
     the tunnel.
     """
+    if request.method == 'GET' and 'text/event-stream' in request.headers.get('Accept', ''):
+        return HttpResponseNotAllowed(['POST'])
     if request.method == 'GET' and not subpath:
         return mcp_setup(request)
     if request.method != 'POST':

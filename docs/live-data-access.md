@@ -129,7 +129,9 @@ login redirect, so the path is open in the login wall while the view itself
 keeps anonymous traffic off the tunnel. A GET on the same
 URL returns a self-contained setup page, rendered locally for anyone, so
 the endpoint address is the only thing a person or their assistant needs to
-be given; the System menu links to it. swf-monitor's external-access notes
+be given; the System menu links to it. A GET that accepts
+`text/event-stream`, an MCP client's request for a server stream, answers 405,
+since the relay offers no stream. swf-monitor's external-access notes
 describe the contract from its side.
 
 TeamComms at `/prod/teamcomms/` accepts browser sessions and these tokens.
