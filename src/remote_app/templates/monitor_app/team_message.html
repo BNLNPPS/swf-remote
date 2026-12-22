@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review message · TeamComms</title>
+<style nonce="{{ nonce }}">
+  body { background:#181a1d; color:#edf1f6; font:16px/1.5 system-ui,sans-serif; margin:0 }
+  main { max-width:46rem; margin:5vh auto; padding:1rem }
+  h1 { font-size:1.35rem; margin:0 }
+  #from, #status, li { color:#bbc6cf }
+  #message { white-space:pre-wrap; overflow-wrap:anywhere; background:#23272d;
+    border:1px solid #475362; padding:1rem; border-radius:6px; margin:1.25rem 0 }
+  summary, button, label { cursor:pointer }
+  details, #from { margin:.6rem 0 }
+  summary { font-weight:600 }
+  button { padding:.45rem 1rem; background:#283e53; color:#cce5ff;
+    border:1px solid #749bc1; border-radius:4px; font:inherit; margin-right:.75rem }
+  button:disabled { opacity:.55; cursor:default }
+  #close { background:transparent; border-color:#59626d; color:inherit }
+  #status.error { color:#ffbc99 }
+</style>
+</head>
+<body data-prefix="{{ prefix }}">
+<main>
+<h1>Review TeamComms message</h1>
+<div id="from"></div>
+<label id="include-history" hidden><input type="checkbox" id="offline"> Include offline registrations</label>
+<details id="destinations" hidden><summary id="summary"></summary><ul id="sessions"></ul></details>
+<div id="message" hidden dir="auto"></div>
+<p id="status" role="status">Checking TeamComms…</p>
+<button id="send" disabled>Send</button><button id="close">Close</button>
+</main>
+<script nonce="{{ nonce }}">
+'use strict';
+const $ = id => document.getElementById(id);
+const prefix = document.body.dataset.prefix;
+const key = 'teamcomms:review:' + prefix;
+const send = $('send'), statusLine = $('status'), offline = $('offline');
+$('close').onclick = () => window.close();
+function notice(text, error = false) {
+  statusLine.classList.toggle('error', error);
+  statusLine.textContent = text;
+}
+async function api(path, options = {}) {
+  const response = await fetch(prefix + path, {mode:'same-origin', credentials:'same-origin',
+    cache:'no-store', redirect:'error', ...options});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'TeamComms returned HTTP ' + response.status);
+  return data;
+}
+async function directory(path, field, query = '') {
+  const rows = new Map();
+  let offset = 0;
+  while (true) {
+    const page = await api(path + '?limit=100&offset=' + offset + query);
+    for (const row of page[field]) rows.set(row.session_id || row.participant_id, row);
+    if (page.next_offset === null) return [...rows.values()];
+    if (!Number.isInteger(page.next_offset) || page.next_offset <= offset)
+      throw new Error('Incomplete TeamComms directory.');
+    offset = page.next_offset;
+  }
+}
+async function review() {
+  // Remove the fragment before any sign-in redirect. Only the draft crosses
+  // origins. The author and destination names always come from TeamComms.
+  const raw = new URLSearchParams(location.hash.slice(1)).get('draft');
+  window.history.replaceState(null, '', location.pathname);
+  if (raw) sessionStorage.setItem(key, raw);
+  const draft = JSON.parse(sessionStorage.getItem(key));
+  if (!draft?.content?.trim() || !draft.owner || !draft.target || !draft.message_id)
+    throw new Error('Open a message from Scroll to review it.');
+  {% if not signed_in %}
+  location.replace('{{ login_url|escapejs }}');
+  return;
+  {% endif %}
+  async function identity() {
+    const user = await api('/api/whoami');
+    if (user.kind !== 'human' || user.participant_id !== draft.owner || !user.scopes.includes('comms:write'))
+      throw new Error('Sign in with the TeamComms account linked to your Scroll.');
+    return user;
+  }
+  const user = await identity();
+  $('from').textContent = 'From ' + user.name + ' · ' + user.team_name;
+  $('message').textContent = draft.content;
+  $('message').hidden = false;
+  const all = draft.target === 'all';
+  // Reserve the last UUID group for a reversible batch offset so reopening
+  // the same Scroll draft cannot duplicate later batches after a lost receipt.
+  function batchId(index) {
+    const suffix = BigInt('0x' + draft.message_id.slice(-12)) ^ BigInt(index);
+    return draft.message_id.slice(0,-12) + suffix.toString(16).padStart(12,'0');
+  }
+  let rows = [], selected = [], batches = null, completed = 0;
+  function display() {
+    selected = rows.filter(row => row.online || offline.checked);
+    const names = [...new Set(selected.map(r => r.operator_name || r.participant_name))];
+    $('summary').textContent = 'To ' + (all ? 'All · ' : '') + names.join(', ') +
+      ' · ' + selected.length + (selected.length === 1 ? ' session' : ' sessions');
+    $('destinations').hidden = false;
+    $('sessions').replaceChildren(...selected.map(row => {
+      const li = document.createElement('li');
+      li.textContent = [row.operator_name || row.participant_name, row.name, row.host,
+        row.online ? 'online' : 'offline'].join(' · ');
+      return li;
+    }));
+    const count = selected.filter(row => !row.online).length;
+    if (all && count) $('summary').textContent += ' (' + (selected.length-count) + ' online, ' + count + ' offline)';
+    let note = count ? 'Offline sessions will find this message in their inboxes when they reconnect. ' : '';
+    if (selected.length > 100) note += 'TeamComms will send ' + Math.ceil(selected.length/100) + ' batches of up to 100. ';
+    notice(selected.length ? note + 'Your draft stays in Scroll.' : 'No eligible sessions. Your draft stays in Scroll.');
+    send.disabled = !selected.length;
+    send.textContent = 'Send to ' + selected.length + (selected.length === 1 ? ' session' : ' sessions');
+  }
+  async function load() {
+    send.disabled = offline.disabled = true;
+    notice('Checking registered sessions…');
+    try {
+      const include = all && offline.checked;
+      const sessions = await directory('/api/comms/sessions', 'sessions', include ? '&include_offline=true' : '');
+      const active = include ? new Set((await directory('/api/participants','participants'))
+        .filter(m => m.active).map(m => m.participant_id)) : null;
+      rows = sessions.filter(row => {
+        const person = row.participant_kind === 'human' ? row.participant_id :
+          row.participant_kind === 'ai' ? row.operator_id : null;
+        return person && person !== user.participant_id && (all || person === draft.target) &&
+          (!active || (active.has(person) && active.has(row.participant_id)));
+      }).sort((a,b) => a.session_id.localeCompare(b.session_id));
+      display();
+    } catch (e) {
+      $('destinations').hidden = true;
+      notice('Could not load recipients. ' + e.message, true);
+    } finally { offline.disabled = false; }
+  }
+  offline.checked = all;
+  $('include-history').hidden = !all;
+  offline.onchange = load;
+  await load();
+  send.onclick = async () => {
+    send.disabled = offline.disabled = true;
+    // Freeze the reviewed audience and keep the same UUID per batch across
+    // retries. A different audience with the same UUID conflicts at the relay.
+    if (!batches) {
+      const ids = selected.map(r => r.session_id);
+      batches = [];
+      for (let i=0; i<ids.length; i+=100) {
+        batches.push({message_id:batchId(i/100), kind:'conversation',
+          audience:{session_ids:ids.slice(i,i+100)}, content:draft.content});
+      }
+    }
+    try {
+      await identity();
+      const csrf = await api('/browser-csrf');
+      while (completed < batches.length) {
+        notice('Sending ' + (completed+1) + ' of ' + batches.length + '…');
+        const body = batches[completed];
+        const result = await api('/api/comms/messages', {method:'POST',
+          headers:{'Content-Type':'application/json','X-CSRFToken':csrf.token}, body:JSON.stringify(body)});
+        if (result.message_id !== body.message_id || result.deliveries.length !== body.audience.session_ids.length)
+          throw new Error('Incomplete delivery receipt.');
+        completed++;
+      }
+      sessionStorage.removeItem(key);
+      send.hidden = true;
+      notice('Sent as ' + user.name + ' to ' + selected.length + (selected.length === 1 ? ' session.' : ' sessions.'));
+    } catch (e) {
+      notice(completed + ' of ' + batches.length + ' batches confirmed. ' + e.message, true);
+      send.textContent = 'Retry';
+      send.disabled = false;
+    }
+  };
+}
+review().catch(e => notice(e.message, true));
+</script>
+</body>
+</html>

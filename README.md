@@ -89,6 +89,12 @@ cd src && ../.venv/bin/python manage.py runserver
 bash deploy/setup-apache.sh
 ```
 
+### Development instance
+
+`https://epic-devcloud.org/dev/` is a separately deployed swf-remote in front of
+the development swf-monitor, with production's users and database. Setup,
+deployment and sign-in: [Development instance](docs/development-instance.md).
+
 ### SSH tunnel
 
 The tunnel is managed by systemd via autossh. See

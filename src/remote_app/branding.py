@@ -1,5 +1,7 @@
-"""Browser-tab identity for local and proxied devcloud HTML pages."""
+"""Browser-tab identity and instance marking for local and proxied devcloud HTML pages."""
 import re
+
+from django.conf import settings
 
 
 FAVICON_LINKS = (
@@ -7,25 +9,38 @@ FAVICON_LINKS = (
     b'<link rel="alternate icon" href="/favicon.ico?v=epic-red-e-1">\n'
 )
 HEAD_END = re.compile(rb'</head\s*>', re.IGNORECASE)
+# A title the monitor has not marked itself.
+TITLE = re.compile(rb'<title>(?!\s*\[DEV\])', re.IGNORECASE)
 
 
 class DevcloudBrandingMiddleware:
-    """Give locally rendered and tunnel-proxied pages the same favicon."""
+    """Give locally rendered and tunnel-proxied pages the same favicon.
+
+    An instance with a label (settings.INSTANCE_LABEL) also marks every page's
+    title [DEV], as its monitor does. A release that records its revision names
+    it in a header on every response.
+    """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         response = self.get_response(request)
+        if settings.REVISION:
+            response['X-SWF-Remote-Revision'] = settings.REVISION
         if (response.streaming or
                 not response.get('Content-Type', '').lower().startswith('text/html') or
                 'attachment' in response.get('Content-Disposition', '').lower()):
             return response
-        body = response.content
+        body = original = response.content
+        if not HEAD_END.search(body):
+            return response     # a fragment, not a page
         if b'epic-red-e-1' not in body:
-            body, changed = HEAD_END.subn(lambda m: FAVICON_LINKS + m.group(0), body, count=1)
-            if changed:
-                response.content = body
-                if response.has_header('Content-Length'):
-                    response['Content-Length'] = str(len(body))
+            body = HEAD_END.sub(lambda m: FAVICON_LINKS + m.group(0), body, count=1)
+        if settings.INSTANCE_LABEL:
+            body = TITLE.sub(b'<title>[DEV] ', body, count=1)
+        if body is not original:
+            response.content = body
+            if response.has_header('Content-Length'):
+                response['Content-Length'] = str(len(body))
         return response

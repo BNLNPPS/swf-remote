@@ -5,6 +5,8 @@ Consumes swf-monitor REST endpoints via SSH tunnel.
 """
 
 from pathlib import Path
+from urllib.parse import urlsplit
+
 from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -107,11 +109,23 @@ STATIC_ROOT = BASE_DIR.parent / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Cookie scoping — unique names prevent conflicts with other apps on same domain
+# and between the production (/prod) and development (/dev) instances.
 _subpath = FORCE_SCRIPT_NAME or ""
+INSTANCE = _subpath.strip('/') or 'prod'
 CSRF_COOKIE_PATH = _subpath or "/"
 SESSION_COOKIE_PATH = _subpath or "/"
-CSRF_COOKIE_NAME = 'csrftoken_prod'
-SESSION_COOKIE_NAME = 'sessionid_prod'
+CSRF_COOKIE_NAME = f'csrftoken_{INSTANCE}'
+SESSION_COOKIE_NAME = f'sessionid_{INSTANCE}'
+SOURCE_COOKIE_NAME = f'swf_source_{INSTANCE}'
+
+# An instance that sets a label marks its page titles [DEV]. The deployed
+# revision, which deploy/deploy-dev.sh records in the release, is named in a
+# header on every response (branding.py).
+INSTANCE_LABEL = config('SWF_REMOTE_INSTANCE_LABEL', default='')
+try:
+    REVISION = (BASE_DIR.parent / 'REVISION').read_text().strip()
+except OSError:
+    REVISION = ''
 
 # Rolling session window: each request pushes expiry back out to
 # SESSION_COOKIE_AGE, so someone who keeps using the site stays signed in and
@@ -127,6 +141,14 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Authentication
 LOGIN_URL = 'login'
+# An instance with a sign-in mount has no sign-in of its own: it takes over the
+# session of the instance at that mount, which shares its database and secret
+# key. The address is under that mount so that the browser sends the session
+# cookie there (remote_app/sign_in.py, docs/development-instance.md).
+SIGN_IN_MOUNT = config('SWF_REMOTE_SIGN_IN_MOUNT', default='').rstrip('/')
+if SIGN_IN_MOUNT:
+    LOGIN_URL = f'{SIGN_IN_MOUNT}/{INSTANCE}-login/'
+    SIGN_IN_COOKIE_NAME = f"sessionid_{SIGN_IN_MOUNT.strip('/')}"
 LOGIN_REDIRECT_URL = 'monitor_app:prod_home'
 LOGOUT_REDIRECT_URL = 'monitor_app:home'
 
@@ -201,6 +223,9 @@ EIC_ORG = config('SWF_REMOTE_EIC_ORG', default='eic')
 
 # swf-monitor REST base URL (via SSH tunnel to pandaserver02)
 SWF_MONITOR_URL = config('SWF_REMOTE_MONITOR_URL', default='https://localhost:18443/swf-monitor')
+# The monitor's own mount path (/swf-monitor), which its pages carry in links
+# and redirects and which the proxy rewrites to this instance's path.
+SWF_MONITOR_ROOT = urlsplit(SWF_MONITOR_URL).path.rstrip('/')
 SWF_TEAMCOMMS_SERVICE_TOKEN = config('SWF_TEAMCOMMS_SERVICE_TOKEN', default='')
 _teamcomms_token_file = config('SWF_TEAMCOMMS_SERVICE_TOKEN_FILE', default='')
 if _teamcomms_token_file:

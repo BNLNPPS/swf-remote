@@ -32,7 +32,7 @@ def logout_view(request):
     logs the user out).
     """
     auth_logout(request)
-    return redirect('/prod/')
+    return redirect('monitor_app:home')
 
 
 @login_required
@@ -315,12 +315,14 @@ def internal_only(request, **kwargs):
     monitor and hand over the direct URL for anyone inside the BNL
     perimeter.
     """
+    from django.conf import settings
     from django.http import HttpResponse
+    from django.urls import reverse
     from django.utils.html import escape
 
     path = request.path_info.lstrip('/')
     query = request.META.get('QUERY_STRING') or ''
-    internal_url = ('https://pandaserver02.sdcc.bnl.gov/swf-monitor/'
+    internal_url = (f'https://pandaserver02.sdcc.bnl.gov{settings.SWF_MONITOR_ROOT}/'
                     + path + (f'?{query}' if query else ''))
     body = f"""
     <div style="max-width:44rem; margin:5rem auto; font-size:1.15rem;
@@ -331,7 +333,7 @@ def internal_only(request, **kwargs):
          the internal SWF monitor, reachable from inside the BNL network
          with BNL authentication:</p>
       <p><a href="{escape(internal_url)}">{escape(internal_url)}</a></p>
-      <p><a href="/prod/">Back to the external monitor</a></p>
+      <p><a href="{reverse('monitor_app:home')}">Back to the external monitor</a></p>
     </div>"""
     return HttpResponse(body, status=404)
 
