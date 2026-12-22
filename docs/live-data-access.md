@@ -117,6 +117,11 @@ username through `X-Remote-User`, exactly as a browser request does. Tokens also
 authenticate TeamComms and the service-specific stage-out ingest. The token
 never crosses the tunnel. Tokens are revoked on the same page.
 
+`scripts/issue_account_token.py --label LABEL --env-file FILE --name VARIABLE`
+issues a token for the `claude-ec2dev` service account through the same page
+and writes it to a service's env file. It prints the token's record id and
+never the token.
+
 The MCP relay at `/prod/mcp/` forwards
 JSON-RPC POSTs to swf-monitor's MCP endpoint, accepts a token and not a
 browser session, and refuses a call without one with a 401 rather than a

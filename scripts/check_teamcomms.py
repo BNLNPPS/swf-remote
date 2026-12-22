@@ -58,12 +58,12 @@ def login(client, base, credential_file):
     return page
 
 
-def issue(client, url, *, ai, service_kind=''):
+def issue(client, url, *, ai, service_kind='', label=''):
     page = client.get(url)
     csrf = Form(page.text).csrf
     require(csrf, 'Tokens form has no CSRF token')
-    data = {'label': ('TeamComms ' + service_kind if service_kind else
-                      'TeamComms live acceptance ' + ('AI' if ai else 'human')),
+    data = {'label': (label or ('TeamComms ' + service_kind if service_kind else
+                                'TeamComms live acceptance ' + ('AI' if ai else 'human'))),
             'csrfmiddlewaretoken': csrf}
     if ai:
         data['teamcomms_ai'] = 'on'
