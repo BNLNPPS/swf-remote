@@ -6,8 +6,8 @@ REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TARGET_DIR=/var/www/swf-remote
 VENV=$TARGET_DIR/.venv
 
-# Production takes the main checkout on branch main. Any other worktree holds other code; the development
-# instance has its own script, deploy/deploy-dev.sh.
+# Production takes the main checkout on branch main, never another worktree. The development instance runs the
+# same main through its own script, deploy/deploy-dev.sh.
 if [ "$REPO_ROOT" != /home/admin/github/swf-remote ] || [ "$(git -C "$REPO_ROOT" branch --show-current)" != main ]; then
   echo "Refused: production deploys from /home/admin/github/swf-remote on branch main, not $REPO_ROOT." >&2
   exit 1

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Deploy the development instance, https://epic-devcloud.org/dev/ (docs/development-instance.md).
 #
-#   deploy/deploy-dev.sh            deploy the pushed head of branch dev
+#   deploy/deploy-dev.sh            deploy the pushed head of main
 #   deploy/deploy-dev.sh rollback   return to the release that ran before this one
 #
 # Checkout, branch, target and service are fixed, and every check runs before anything changes. The release is
 # unpacked from the commit, never copied from the working tree. Production files and services are not touched.
 set -euo pipefail
 
-readonly CHECKOUT=/home/admin/github/worktrees/swf-remote-dev
-readonly BRANCH=dev
+readonly CHECKOUT=/home/admin/github/swf-remote
+readonly BRANCH=main
 readonly TARGET=/var/www/swf-remote-dev
 readonly SERVICE=swf-remote-dev
 readonly PROBE=http://127.0.0.1:8006/dev/mcp/

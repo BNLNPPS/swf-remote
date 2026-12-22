@@ -10,10 +10,11 @@ and adds devcloud sign-in, per-user tokens and TeamComms.
 
 TeamComms authentication, proxying and deployment: `docs/teamcomms.md`.
 
-Production deploys only from `/home/admin/github/swf-remote` on `main`. The
-development instance (`/dev/`) deploys only from
-`/home/admin/github/worktrees/swf-remote-dev` on `dev`, with its own script:
-`docs/development-instance.md`.
+All work goes to `main`, in `/home/admin/github/swf-remote`. Both instances
+deploy from there, each with its own script: `deploy/deploy-dev.sh` puts the
+pushed `main` on the development instance (`/dev/`), and
+`deploy/update_from_dev.sh` deploys production (`/prod/`). An instance's
+differences are settings, never a branch: `docs/development-instance.md`.
 
 ## Architecture
 

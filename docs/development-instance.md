@@ -8,7 +8,7 @@ same users, database and access rules. It implements the devcloud side of
 | | Production | Development |
 |---|---|---|
 | Public path | `/prod/` | `/dev/` |
-| Checkout and branch | `/home/admin/github/swf-remote`, `main` | `/home/admin/github/worktrees/swf-remote-dev`, `dev` |
+| Checkout and branch | `/home/admin/github/swf-remote`, `main` | the same |
 | Installed at | `/var/www/swf-remote` | `/var/www/swf-remote-dev` |
 | Process | mod_wsgi under `apache2@epic` | gunicorn, `swf-remote-dev.service`, `127.0.0.1:8006` |
 | Monitor, through the same tunnel | `/swf-monitor` | `/swf-monitor-dev` |
@@ -17,15 +17,25 @@ same users, database and access rules. It implements the devcloud side of
 
 Data written through the development instance is production data.
 
+Both instances run code from `main`. What makes an instance the development one
+is its settings file (`SWF_REMOTE_FORCE_SCRIPT_NAME`, `SWF_REMOTE_MONITOR_URL`,
+`SWF_REMOTE_SIGN_IN_MOUNT`, `SWF_REMOTE_INSTANCE_LABEL` and its database role);
+without them the code is production's.
+
 Every development page has "[DEV]" in its title, and the monitor's navigation
 bar shows DEV. Every response names the swf-remote revision in
 `X-SWF-Remote-Revision`.
 
 ## Deploying
 
+1. Commit to `main` and push.
+2. Deploy the development instance and check the change at `/dev/`.
+3. Deploy production with `deploy/update_from_dev.sh`. It takes everything on
+   `main`, so check what else has arrived since production's last deployment.
+
 ```bash
-/home/admin/github/worktrees/swf-remote-dev/deploy/deploy-dev.sh            # the pushed head of branch dev
-/home/admin/github/worktrees/swf-remote-dev/deploy/deploy-dev.sh rollback   # the release that ran before
+/home/admin/github/swf-remote/deploy/deploy-dev.sh            # the pushed head of main
+/home/admin/github/swf-remote/deploy/deploy-dev.sh rollback   # the release that ran before
 ```
 
 The script has one target. Before changing anything it refuses a different
@@ -38,8 +48,8 @@ does not answer with the new revision within about 15 seconds, the script
 returns to the previous release and reports failure. `deployments.log` records
 each deployment.
 
-`deploy/update_from_dev.sh` is for production and refuses to run from this
-checkout.
+`deploy/update_from_dev.sh` is for production. Both scripts refuse any other
+checkout or branch.
 
 ## Sign-in
 

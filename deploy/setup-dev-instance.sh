@@ -4,7 +4,7 @@
 # The public route is separate: deploy/dev-route.caddy.
 set -euo pipefail
 
-readonly CHECKOUT=/home/admin/github/worktrees/swf-remote-dev
+readonly CHECKOUT=/home/admin/github/swf-remote
 readonly TARGET=/var/www/swf-remote-dev
 readonly PRODUCTION=/var/www/swf-remote
 readonly DB=swf_remote DB_OWNER=swf_remote DB_ROLE=swf_remote_dev
